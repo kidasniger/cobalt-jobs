@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "title": "Exemple",
+  "language": "fr",
+  "format": { "type": "preset", "ratio": "9:16" },
+  "fps": 30,
+  "theme": {
+    "colors": { "background": "#0B1220", "text": "#FFFFFF", "primary": "#2563EB", "secondary": "#1D4ED8", "accent": "#60A5FA" },
+    "fonts": { "heading": "Inter", "body": "Inter" }
+  },
+  "assets": [],
+  "scenes": [
+    {
+      "id": "s1", "name": "Exemple", "durationMs": 10000,
+      "tracks": [ { "id": "t1", "kind": "visual", "elements": [
+        { "id": "bg", "type": "animatedBackground", "variant": "gradientShift", "colors": ["primary", "background"], "startMs": 0, "durationMs": 10000 },
+        { "id": "title", "type": "title", "text": "Test de rendu", "stagger": "letter", "staggerMs": 80, "startMs": 500, "durationMs": 9500, "position": { "x": 50, "y": 35, "width": 85 }, "style": { "font": "heading", "sizePct": 6, "weight": 700, "color": "text" } },
+        { "id": "count", "type": "counter", "to": 10, "countMs": 9000, "startMs": 500, "durationMs": 9500, "position": { "x": 50, "y": 58, "width": 60 }, "style": { "font": "heading", "sizePct": 12, "weight": 700, "color": "accent" } }
+      ] } ]
+    }
+  ]
+}
