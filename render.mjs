@@ -148,7 +148,7 @@ for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     process.exit(0);
   } catch (error) {
     const status = error?.$metadata?.httpStatusCode ?? "-";
-    console.log(`echec ${attempt}/${ATTEMPTS} etape=${stage} code=${status}`);
+    console.log(`echec ${attempt}/${ATTEMPTS} etape=${stage} code=${status} type=${error?.name}`);
   }
 }
 process.exit(1);
