@@ -49,14 +49,14 @@ function mixArgs(video, output, cues, files, seconds) {
 
 async function upload(file) {
   const client = new S3Client({
-    endpoint: `https://${env.B2_ENDPOINT}`,
-    region: env.B2_ENDPOINT.split(".")[1],
-    credentials: { accessKeyId: env.B2_KEY_ID, secretAccessKey: env.B2_APP_KEY },
+    endpoint: `https://${env.B2_ENDPOINT.trim()}`,
+    region: env.B2_ENDPOINT.trim().split(".")[1],
+    credentials: { accessKeyId: env.B2_KEY_ID.trim(), secretAccessKey: env.B2_APP_KEY.trim() },
     requestChecksumCalculation: "WHEN_REQUIRED",
     responseChecksumValidation: "WHEN_REQUIRED",
   });
   await client.send(new PutObjectCommand({
-    Bucket: env.B2_BUCKET,
+    Bucket: env.B2_BUCKET.trim(),
     Key: `renders/${jobId}-${Date.now()}.mp4`,
     Body: await readFile(file),
     ContentType: "video/mp4",
