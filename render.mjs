@@ -6,17 +6,43 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { chromium } from "playwright";
+import { createHmac } from "node:crypto";
 
 const TIMEOUT_MS = 15 * 60 * 1000;
 const ATTEMPTS = 2;
 const env = process.env;
 const jobId = env.JOB_ID ?? "";
 let stage = "debut";
+let uploadedKey = "";
+
+function hmac(data) {
+  return createHmac("sha256", env.JOB_SECRET.trim()).update(data).digest("hex");
+}
+
+function signedPath(path) {
+  const exp = Math.floor(Date.now() / 1000) + 300;
+  return `${path}?exp=${exp}&sig=${hmac(`${path}.${exp}`)}`;
+}
+
+async function notify(status, extra = {}) {
+  try {
+    const body = JSON.stringify({ job_id: jobId, status, ...extra });
+    const ts = String(Math.floor(Date.now() / 1000));
+    await fetch(new URL("/api/job/webhook", env.PAGE_URL), {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-ts": ts, "x-sig": hmac(`${ts}.${body}`) },
+      body,
+      signal: AbortSignal.timeout(10000),
+    });
+  } catch {
+    // le statut est secondaire : on ne bloque pas le rendu
+  }
+}
 
 async function loadJob() {
   const local = `samples/${jobId}.json`;
   if (existsSync(local)) return { project: JSON.parse(await readFile(local, "utf8")), assets: {} };
-  const res = await fetch(new URL(`/demo-assets/${jobId}.json`, env.PAGE_URL));
+  const res = await fetch(new URL(signedPath(`/api/job/${jobId}`), env.PAGE_URL));
   if (!res.ok) throw new Error("fiche");
   return res.json();
 }
@@ -57,7 +83,7 @@ async function upload(file) {
   });
   await client.send(new PutObjectCommand({
     Bucket: env.B2_BUCKET.trim(),
-    Key: `renders/${jobId}-${Date.now()}.mp4`,
+    Key: (uploadedKey = `renders/${jobId}-${Date.now()}.mp4`),
     Body: await readFile(file),
     ContentType: "video/mp4",
   }));
@@ -136,7 +162,7 @@ async function render() {
   }
 }
 
-const needed = ["PAGE_URL", "B2_ENDPOINT", "B2_BUCKET", "B2_KEY_ID", "B2_APP_KEY"];
+const needed = ["PAGE_URL", "JOB_SECRET", "B2_ENDPOINT", "B2_BUCKET", "B2_KEY_ID", "B2_APP_KEY"];
 if (!/^[a-z0-9-]{1,64}$/i.test(jobId) || needed.some((k) => !env[k])) {
   console.log("configuration invalide");
   process.exit(1);
@@ -144,6 +170,7 @@ if (!/^[a-z0-9-]{1,64}$/i.test(jobId) || needed.some((k) => !env[k])) {
 for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
   try {
     await render();
+    await notify("done", { file: uploadedKey });
     console.log("termine");
     process.exit(0);
   } catch (error) {
@@ -151,4 +178,5 @@ for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     console.log(`echec ${attempt}/${ATTEMPTS} etape=${stage} code=${status} type=${error?.name}`);
   }
 }
+await notify("failed", { stage });
 process.exit(1);
