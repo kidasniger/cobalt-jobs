@@ -43,7 +43,7 @@ async function loadJob() {
   const local = `samples/${jobId}.json`;
   if (existsSync(local)) return { project: JSON.parse(await readFile(local, "utf8")), assets: {} };
   const res = await fetch(new URL(signedPath(`/api/job/${jobId}`), env.PAGE_URL));
-  if (!res.ok) throw new Error("fiche");
+  if (!res.ok) throw Object.assign(new Error("fiche"), { $metadata: { httpStatusCode: res.status } });
   return res.json();
 }
 
