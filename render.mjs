@@ -169,6 +169,7 @@ if (!/^[a-z0-9-]{1,64}$/i.test(jobId) || needed.some((k) => !env[k])) {
 }
 for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
   try {
+    await notify("rendering");
     await render();
     await notify("done", { file: uploadedKey });
     console.log("termine");
