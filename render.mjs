@@ -115,7 +115,9 @@ async function render() {
     const files = {};
     for (const id of new Set(cues.map((c) => c.assetId))) {
       if (!assets[id]) throw new Error("son");
-      const res = await fetch(new URL(assets[id], env.PAGE_URL));
+      const url = new URL(assets[id], env.PAGE_URL);
+      if (url.origin !== new URL(env.PAGE_URL).origin) throw new Error("son");
+      const res = await fetch(url);
       if (!res.ok) throw new Error("son");
       files[id] = join(dir, `son${Object.keys(files).length}`);
       await writeFile(files[id], Buffer.from(await res.arrayBuffer()));
